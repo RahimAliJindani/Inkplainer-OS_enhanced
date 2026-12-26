@@ -1,4 +1,8 @@
 'use strict';
+// DoodleVela enhancements © 2026 Rahim Jindani. See NOTICE and LICENSE.
+function fileBudget(files,max){
+  if(Array.from(files).reduce((sum,file)=>sum+file.size,0)>max)throw Error('Select smaller files.');
+}
 const $ = id => document.getElementById(id);
 const canvas = $('screen'), ctx = canvas.getContext('2d');
 let scenes=[], current=0, time=0, running=false, audio=null, ac, source, recording=false;
@@ -100,7 +104,7 @@ for(const id of ['title','caption','seconds','effect','brand']) $(id).oninput=()
 $('seconds').onchange=()=>{$('seconds').value=scenes[current].seconds};
 $('seek').oninput=()=>{stop();time=+$('seek').value;render(time)};
 $('sample').onclick=()=>{if(confirm('Replace the timeline with Little Artists?'))preset()};
-$('add').onclick=()=>{scenes.splice(current+1,0,scene());select(current+1)};
+$('add').onclick=()=>{if(scenes.length>=100)return notify('100 scene limit');scenes.splice(current+1,0,scene());select(current+1)};
 $('remove').onclick=()=>{if(scenes.length>1){scenes.splice(current,1);select(Math.min(current,scenes.length-1))}};
 function move(d){
   const i=current+d;if(!scenes[i])return;
@@ -110,7 +114,7 @@ $('left').onclick=()=>move(-1);$('right').onclick=()=>move(1);
 function notify(msg){$('msg').textContent=msg}
 function action(id,event,fn){
   $(id)[event]=async()=>{
-    try{await fn()}catch(e){notify(e.message)}
+    try{if($(id).type==='file')fileBudget($(id).files,id==='art'?24000000:id==='load'?40000000:8000000);await fn()}catch(e){notify(e.message)}
     finally{if($(id).type==='file') $(id).value=''}
   };
 }
@@ -122,13 +126,20 @@ function data(file){
   });
 }
 async function image(url){
-  if(!/^data:image\/(jpeg|png|webp);base64,/.test(url)) throw Error('Use JPEG, PNG or WebP.');
+  if(typeof url!=='string'||url.length>12000000||!/^data:image\/(jpeg|png|webp);base64,/.test(url)) throw Error('Use JPEG, PNG or WebP.');
   const img=new Image();img.src=url;await img.decode();return img;
 }
 for(const id of ['one','art'])action(id,'onchange',async()=>{
   const files=Array.from($(id).files).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
   const first=id==='one'?current:0;
-  const imgs=await Promise.all(files.map(async f=>image(await data(f))));
+  if(files.length>100)throw Error('Maximum 100 images.');
+  const imgs=[];let pixels=0;
+  for(const file of files){
+    const pic=await image(await data(file));
+    pixels+=pic.width*pic.height;
+    if(pixels>32000000)throw Error('Use smaller artwork.');
+    imgs.push(pic);
+  }
   imgs.forEach((img,i)=>{(scenes[first+i]??=scene()).img=img});
   select(first);notify(imgs.length+' image(s) ready');
 });
@@ -150,13 +161,20 @@ function validate(rows){
 }
 action('load','onchange',async()=>{
   const doc=JSON.parse(await $('load').files[0].text()),rows=validate(doc.scenes);
-  await Promise.all(rows.map(async(s,i)=>{if(doc.scenes[i].src)s.img=await image(doc.scenes[i].src)}));
+  let pixels=0;
+  for(const [i,s] of rows.entries()){
+    if(!doc.scenes[i].src)continue;
+    s.img=await image(doc.scenes[i].src);
+    pixels+=s.img.width*s.img.height;
+    if(pixels>32000000)throw Error('Use smaller artwork.');
+  }
   scenes=rows;$('brand').value=String(doc.brand||'').slice(0,45);audio=null;select(0);notify('Project loaded. Reattach any audio.');
 });
 action('draft','onclick',async()=>{
+  if(location.protocol==='https:')throw Error('Use the local edition for Ollama.');
   if(!$('brief').value.trim())throw Error('Enter a brief first.');
   notify('Drafting locally…');
-  const response=await fetch('http://127.0.0.1:11434/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+  const response=await fetch('http://127.0.0.1:11434/api/generate',{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model:$('model').value,format:'json',stream:false,prompt:'Return JSON {"scenes":[{"title":"short heading","caption":"short spoken line","seconds":5}]}. Use integer seconds from 1 to 60. Write a short vertical video storyboard for: '+$('brief').value})});
   if(!response.ok)throw Error('Check Ollama and the model name.');
   const rows=validate(JSON.parse((await response.json()).response).scenes);
@@ -185,12 +203,16 @@ async function run(save){
       dest=ac.createMediaStreamDestination();
       stream.addTrack(dest.stream.getAudioTracks()[0]);
     }
-    const chunks=[];
+    const chunks=[];let interrupted=false;
+    const hidden=()=>{if(document.hidden){interrupted=true;generation++;stop();if(rec.state==='recording')rec.stop()}};
+    document.addEventListener('visibilitychange',hidden);
     rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8000000});
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     rec.onstop=()=>{
+      document.removeEventListener('visibilitychange',hidden);
+      recording=false;$('seek').disabled=false;document.querySelector('article').inert=false;
       stream.getTracks().forEach(t=>t.stop());
-      if(!chunks.length)return notify('Export failed. Try Chrome.');
+      if(interrupted||!chunks.length)return notify('Export failed. Try Chrome.');
       download(new Blob(chunks,{type}),'reel.'+type.split('/')[1]);notify('Export ready');
     };
     recording=true;render(0);rec.start();

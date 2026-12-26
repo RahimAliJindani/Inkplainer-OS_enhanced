@@ -30,3 +30,12 @@ test('all frames accept each reveal and finished state',()=>{
   run('for(const s of scenes)s.img={width:972,height:747};for(let i=0;i<=380;i++)render(i/10)');
   assert.match(elements.clock.textContent,/38.0/);
 });
+
+test('upload budget rejects oversized batches',()=>{
+  assert.throws(()=>run('fileBudget([{size:6000000},{size:3000000}],8000000)'));
+  run('fileBudget([{size:8000000}],8000000)');
+});
+test('drawing inputs must be embedded images',async()=>{
+  await assert.rejects(run('image("https://example.org/logo.png")'));
+  await assert.rejects(run('image("data:image/svg+xml;base64,QQ==")'));
+});

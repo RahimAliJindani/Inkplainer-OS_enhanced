@@ -1,4 +1,18 @@
 # ✏️ Inkplainer
+<!-- Modified for the enhanced fork: Storyboard Studio guide. -->
+
+## Storyboard Studio (preview)
+
+Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open http://127.0.0.1:8000/studio/ in Chrome or use Projects → Storyboard Studio. This companion editor has a separate timeline and pencil sweep renderer. It does not read the original editor’s project database.
+
+1. The eight-scene Little Artists example lasts 38 seconds. Import eight numbered JPG, PNG or WebP files in one selection, or replace each scene image separately. Artwork is not bundled.
+2. Change the brand, captions, order, duration and reveal mode. Select the first scene to play from the beginning. Attach an optional full-length audio file. Audio starts at zero and cuts off with the last scene.
+3. Save project downloads JSON including artwork. Reattach audio after reopening. Save before refreshing or leaving.
+4. Export video records the full 1080 × 1920 canvas in real time. Keep the tab visible. Browser support determines MP4 or WebM. Check the saved file for timing and audio.
+5. Optional local AI uses Ollama at 127.0.0.1:11434 with an installed model. Enter its exact name and a brief, then review the replacement prompt. Only the brief and generation instructions go to Ollama. Generated scenes require your own artwork. The preset and manual editing work without Ollama.
+
+Tests: `node --test studio/test.cjs` uses a simulated canvas. Before release, verify the project round trip, live Ollama, playback, audio and downloaded video in a real browser.
+
 
 **Free, open-source whiteboard animation maker that runs entirely in your browser.**
 

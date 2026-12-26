@@ -1,4 +1,8 @@
-# ✏️ Inkplainer
+# DoodleVela
+
+**Turn a script into a hand-drawn story.**
+
+Independent fork of [Inkplainer](https://github.com/NadirWeb-App/Inkplainer-OS), Copyright 2026 Nadir. Distributed under [Apache 2.0](LICENSE). Changes include new branding, a vertical storyboard editor and optional local AI drafting. No affiliation with or endorsement by the upstream author is implied.
 <!-- Modified for the enhanced fork: Storyboard Studio guide. -->
 
 ## Storyboard Studio (preview)

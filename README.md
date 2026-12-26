@@ -393,4 +393,6 @@ See [PRIVACY.md](PRIVACY.md) for the full policy.
 
 Apache 2.0 — see [LICENSE](LICENSE) for details.
 
-© 2026 Nadir
+Original Inkplainer code © 2026 Nadir.
+
+DoodleVela modifications © 2026 Rahim Jindani, to the extent of his rights in the contributions. This attribution applies only to the changes in this fork. The separate standalone DoodleVela application is outside this repository.
